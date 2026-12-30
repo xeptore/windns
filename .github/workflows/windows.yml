@@ -1,0 +1,100 @@
+name: Windows x64
+
+on:
+  push:
+    branches: ['**']
+    tags: ['v*']
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: windows-2025
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v5
+        with:
+          global-json-file: global.json
+      - name: Build, test and package
+        shell: pwsh
+        run: |
+          $version = @()
+          if ($env:GITHUB_REF_TYPE -eq 'tag') {
+            if ($env:GITHUB_REF_NAME -cnotmatch '^v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$') {
+              throw 'Expected vMAJOR.MINOR.PATCH.'
+            }
+            $version = @("-p:Version=$($env:GITHUB_REF_NAME.Substring(1))")
+          }
+          dotnet restore WinDns.slnx @version
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          dotnet build WinDns.slnx -c Release --no-restore @version
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          dotnet test WinDns.Tests -c Release --no-build
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+          dotnet publish WinDns/WinDns.csproj -c Release --no-restore -o publish @version
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          foreach ($file in 'WinDns.exe','coreclr.dll','Microsoft.UI.Xaml.dll','resources.pri') {
+            if (!(Test-Path "publish/$file")) { throw "Missing $file" }
+          }
+          New-Item -ItemType Directory -Path artifacts
+          $zip = 'WinDns-win-x64.zip'
+          Compress-Archive -Path publish/* -DestinationPath "artifacts/$zip"
+          $hash = (Get-FileHash "artifacts/$zip" -Algorithm SHA256).Hash.ToLowerInvariant()
+          Set-Content "artifacts/$zip.sha256" "$hash  $zip`n" -Encoding ascii -NoNewline
+      - uses: actions/upload-artifact@v7
+        with:
+          name: WinDns-win-x64
+          path: artifacts/*
+          if-no-files-found: error
+
+  release:
+    if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
+    needs: build
+    runs-on: ubuntu-latest
+    environment: release
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Check the changelog for this release
+        shell: bash
+        run: |
+          awk -v heading="## $GITHUB_REF_NAME" '
+            { sub(/\r$/, "") }
+            /^## / { in_section = ($0 == heading); if (in_section) matches++; next }
+            in_section && /[^[:space:]]/ { content = 1 }
+            END { exit !(matches == 1 && content) }
+          ' CHANGELOG.md || {
+            echo "::error::Expected one non-empty ## $GITHUB_REF_NAME section in CHANGELOG.md"
+            exit 1
+          }
+      - uses: actions/download-artifact@v8
+        with:
+          name: WinDns-win-x64
+          path: dist
+      - name: Verify the release archive
+        working-directory: dist
+        run: sha256sum --check WinDns-win-x64.zip.sha256
+      - name: Publish the ZIP and checksum
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          anchor="${GITHUB_REF_NAME//./}"
+          url="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/blob/$GITHUB_REF_NAME/CHANGELOG.md#$anchor"
+          gh release create "$GITHUB_REF_NAME" --verify-tag --latest \
+            --title "$GITHUB_REF_NAME" --notes "[View the changelog for $GITHUB_REF_NAME]($url)" \
+            dist/WinDns-win-x64.zip dist/WinDns-win-x64.zip.sha256
+          immutable=$(gh api "repos/$GITHUB_REPOSITORY/releases/tags/$GITHUB_REF_NAME" --jq .immutable)
+          if [[ "$immutable" != true ]]; then
+            echo "::error::Release published without immutability. Check Settings > Releases."
+            exit 1
+          fi

@@ -1,0 +1,110 @@
+<Window x:Class="WinDns.MainWindow"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    Title="WinDns">
+    <ScrollViewer x:Name="Root" VerticalScrollBarVisibility="Auto">
+        <StackPanel Padding="24,20" Spacing="16">
+            <Grid ColumnSpacing="8">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="Auto"/>
+                </Grid.ColumnDefinitions>
+                <ComboBox Header="Network interface" HorizontalAlignment="Stretch"
+                    AutomationProperties.AutomationId="Interface"
+                    ItemsSource="{x:Bind Model.Interfaces, Mode=OneWay}"
+                    SelectedItem="{x:Bind Model.SelectedInterface, Mode=OneWay}"
+                    SelectionChanged="InterfaceChanged" IsEnabled="{x:Bind Model.Ready, Mode=OneWay}"/>
+                <Button Grid.Column="1" VerticalAlignment="Bottom" AutomationProperties.AutomationId="Refresh"
+                    AutomationProperties.Name="Refresh interfaces" ToolTipService.ToolTip="Refresh interfaces"
+                    IsEnabled="{x:Bind Model.Ready, Mode=OneWay}" Command="{x:Bind Model.RefreshCommand}">
+                    <FontIcon Glyph="&#xE72C;" FontSize="16"/>
+                </Button>
+            </Grid>
+            <Border Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
+                    BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}" BorderThickness="1"
+                    CornerRadius="8" Padding="16,12">
+                <StackPanel Spacing="6">
+                    <TextBlock Text="Current DNS" Style="{StaticResource BodyStrongTextBlockStyle}"/>
+                    <TextBlock Text="{x:Bind Model.Current, Mode=OneWay}" TextWrapping="Wrap"/>
+                    <Expander Header="Interface details" HorizontalAlignment="Stretch"
+                        AutomationProperties.AutomationId="Details"
+                        Visibility="{x:Bind Model.ShowDetails, Mode=OneWay}">
+                        <TextBlock Text="{x:Bind Model.Details, Mode=OneWay}" TextWrapping="Wrap"/>
+                    </Expander>
+                </StackPanel>
+            </Border>
+            <Grid ColumnSpacing="8">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="Auto"/>
+                </Grid.ColumnDefinitions>
+                <ComboBox Header="DNS provider" PlaceholderText="Choose a provider" HorizontalAlignment="Stretch"
+                    AutomationProperties.AutomationId="Provider"
+                    ItemsSource="{x:Bind Model.Providers, Mode=OneWay}"
+                    SelectedItem="{x:Bind Model.SelectedProvider, Mode=OneWay}"
+                    SelectionChanged="ProviderChanged" IsEnabled="{x:Bind Model.Ready, Mode=OneWay}"/>
+                <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="4" VerticalAlignment="Bottom">
+                    <Button AutomationProperties.AutomationId="Add" AutomationProperties.Name="Add provider"
+                        ToolTipService.ToolTip="Add provider" IsEnabled="{x:Bind Model.CanManage, Mode=OneWay}" Click="Add">
+                        <FontIcon Glyph="&#xE710;" FontSize="16"/>
+                    </Button>
+                    <Button AutomationProperties.AutomationId="Edit" AutomationProperties.Name="Edit provider"
+                        ToolTipService.ToolTip="Edit provider" IsEnabled="{x:Bind Model.CanEdit, Mode=OneWay}" Click="Edit">
+                        <FontIcon Glyph="&#xE70F;" FontSize="16"/>
+                    </Button>
+                    <Button AutomationProperties.AutomationId="Delete" AutomationProperties.Name="Delete provider"
+                        ToolTipService.ToolTip="Delete provider" IsEnabled="{x:Bind Model.CanEdit, Mode=OneWay}" Click="Delete">
+                        <FontIcon Glyph="&#xE74D;" FontSize="16"/>
+                    </Button>
+                    <Button AutomationProperties.AutomationId="Restore" AutomationProperties.Name="Restore missing defaults"
+                        ToolTipService.ToolTip="Restore missing defaults" IsEnabled="{x:Bind Model.CanManage, Mode=OneWay}" Click="Restore">
+                        <FontIcon Glyph="&#xE777;" FontSize="16"/>
+                    </Button>
+                </StackPanel>
+            </Grid>
+            <Grid ColumnSpacing="12" IsHitTestVisible="{x:Bind Model.Ready, Mode=OneWay}">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="*"/>
+                </Grid.ColumnDefinitions>
+                <StackPanel Spacing="4">
+                    <TextBox x:Name="Preferred" Header="Preferred DNS" AutomationProperties.AutomationId="Preferred"
+                        IsReadOnly="{x:Bind Model.ReadOnly, Mode=OneWay}" LostFocus="AddressLostFocus"
+                        Text="{x:Bind Model.Preferred, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"/>
+                    <TextBlock Style="{StaticResource CaptionTextBlockStyle}" TextWrapping="Wrap"
+                        Foreground="{ThemeResource SystemFillColorCriticalBrush}" Text="{x:Bind Model.PreferredError, Mode=OneWay}"/>
+                </StackPanel>
+                <StackPanel Grid.Column="1" Spacing="4">
+                    <TextBox Header="Alternate DNS (optional)" AutomationProperties.AutomationId="Alternate"
+                        IsReadOnly="{x:Bind Model.ReadOnly, Mode=OneWay}" LostFocus="AddressLostFocus"
+                        Text="{x:Bind Model.Alternate, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"/>
+                    <TextBlock Style="{StaticResource CaptionTextBlockStyle}" TextWrapping="Wrap"
+                        Foreground="{ThemeResource SystemFillColorCriticalBrush}" Text="{x:Bind Model.AlternateError, Mode=OneWay}"/>
+                </StackPanel>
+            </Grid>
+            <Button Content="Save as provider" AutomationProperties.AutomationId="SaveAs"
+                Visibility="{x:Bind Model.Editable, Mode=OneWay}" IsEnabled="{x:Bind Model.CanSave, Mode=OneWay}" Click="SaveAs"/>
+            <Button Content="Apply DNS" Style="{StaticResource AccentButtonStyle}" HorizontalAlignment="Stretch"
+                AutomationProperties.AutomationId="Apply" IsEnabled="{x:Bind Model.CanApply, Mode=OneWay}" Click="Apply"/>
+            <Grid ColumnSpacing="12">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="*"/>
+                </Grid.ColumnDefinitions>
+                <Button Content="Reset to DHCP" HorizontalAlignment="Stretch" AutomationProperties.AutomationId="Reset"
+                    IsEnabled="{x:Bind Model.CanReset, Mode=OneWay}" Click="Reset"/>
+                <Button Grid.Column="1" Content="Flush Cache" HorizontalAlignment="Stretch"
+                    AutomationProperties.AutomationId="Flush" IsEnabled="{x:Bind Model.Ready, Mode=OneWay}"
+                    Command="{x:Bind Model.FlushCommand}"/>
+            </Grid>
+            <InfoBar x:Name="Status" IsClosable="True" AutomationProperties.AutomationId="Status">
+                <InfoBar.Content>
+                    <TextBlock x:Name="Message" TextWrapping="Wrap"/>
+                </InfoBar.Content>
+            </InfoBar>
+            <TextBlock Text="Only IPv4 DNS is managed. Cache flushing is system-wide."
+                Style="{StaticResource CaptionTextBlockStyle}" TextWrapping="Wrap"
+                Foreground="{ThemeResource TextFillColorSecondaryBrush}"/>
+        </StackPanel>
+    </ScrollViewer>
+</Window>

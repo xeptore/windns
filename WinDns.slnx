@@ -1,0 +1,5 @@
+<Solution>
+  <Project Path="WinDns.Core/WinDns.Core.csproj" />
+  <Project Path="WinDns/WinDns.csproj" />
+  <Project Path="WinDns.Tests/WinDns.Tests.csproj" />
+</Solution>
