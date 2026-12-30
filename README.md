@@ -1,6 +1,6 @@
 # WinDns
 
-WinDns is a compact Windows 11 x64 utility for viewing and changing IPv4 DNS on individual network interfaces or all active interfaces. It uses WinUI 3, the Windows App SDK, .NET 10 and CommunityToolkit.Mvvm.
+WinDns is a compact Windows 11 x64 utility for viewing and changing IPv4 DNS on individual network interfaces or all active interfaces. It uses WinUI 3, the Windows App SDK, .NET 11 and CommunityToolkit.Mvvm.
 
 ## Install
 
@@ -33,15 +33,15 @@ Providers live in `%LocalAppData%\WinDns\providers.json` for the account running
 - `WinDns` contains the WinUI views and Windows adapter. It reads effective addresses through .NET network interfaces, checks the IPv4 route through GetBestRoute and reads static settings through GetInterfaceDnsSettings. Manual writes use SetInterfaceDnsSettings with only DNS_SETTING_NAMESERVER. Reset uses system netsh with a numeric interface index and fixed IPv4 arguments. Cache flushing uses DnsFlushResolverCache.
 - `WinDns.Tests` uses temporary files and an in-memory implementation of INetwork.
 
-On macOS, use the .NET 10 SDK or a newer SDK compatible with the target. Run the portable tests from the repository root.
+On macOS, use the .NET 11 SDK specified in global.json. Run the portable tests from the repository root.
 
 ```sh
 dotnet test WinDns.Tests -c Release
 ```
 
-With only .NET 11 installed, use `DOTNET_ROLL_FORWARD=Major dotnet test WinDns.Tests -c Release`. This tests the net10.0 build on the newer runtime. The Windows XAML compiler requires Windows.
+The Windows XAML compiler requires Windows.
 
-The [Windows x64 workflow](.github/workflows/windows.yml) pins SDK 10.0.405 through global.json. Branch pushes, pull requests, manual runs and version tags build, test and upload a ZIP and checksum. Download the artifact to a Windows 11 x64 machine and follow the [acceptance checklist](WINDOWS-TESTING.md).
+The [Windows x64 workflow](.github/workflows/windows.yml) uses SDK 11.0.101 through global.json. Branch pushes, pull requests, manual runs and version tags build, test and upload a ZIP and checksum. Download the artifact to a Windows 11 x64 machine and follow the [acceptance checklist](WINDOWS-TESTING.md).
 
 On a Windows development machine with WinApp CLI, inspect the restored project and run the unpackaged app using these commands.
 

@@ -1,6 +1,6 @@
 # WinDns
 
-- Use C# 14 and .NET 10. Keep portable behavior in WinDns.Core and Windows interop in WinDns behind INetwork.
+- Use C# 15 and .NET 11. Keep portable behavior in WinDns.Core and Windows interop in WinDns behind INetwork.
 - Use CommunityToolkit.Mvvm, native WinUI controls, compiled bindings and theme resources. Keep dialogs and window lifecycle in the view.
 - Preserve IPv6 DNS, IP addressing, routing and DHCP assignment. Require explicit user action for writes and confirmation for all-interface changes.
 - Use fake network integrations and temporary provider files in tests. Never change host or CI network settings during automated checks.
